@@ -173,7 +173,7 @@ for valGeV in listGeV: # loop over GUI configurations
         print('\n{:s}[{:s}]'.format(valGeV, dts))
         
         leNom = 'rootSourcesRelVal' + dts
-        if (releaseExtent == 'PHASE2'):
+        if ((releaseExtent == 'PHASE2') or (releaseExtent == 'Run4')):
             leNom += 'mcRun4'
         else:
             leNom += 'mcRun3'
