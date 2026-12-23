@@ -11,7 +11,7 @@ NC="\\e[0m"
 source /cvmfs/sft.cern.ch/lcg/app/releases/ROOT/6.36.04/x86_64-almalinux9.5-gcc115-opt/bin/thisroot.sh
 
 if [[ -n "$1" ]]; then
-    python3 GevSeqDev-v2.py $1
+    python3 GevParDev.py $1
 else
     #echo 'il faut un fichier de configuration.'
     echo -e "${BLUE}WE NEED A CONFIGURATION FILE.${NC}"
