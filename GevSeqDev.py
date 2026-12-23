@@ -112,7 +112,7 @@ class GevSeq():
                 tmp = valEnv_d.KS_Path()[2] + 'Releases/'
             self.webURL = tmp
 
-            tl.p_RelRef(validation, release, reference, shortRelease, shortReference, releaseExtent, referenceExtent, choiceT, web_repo, validation[7], relrefVT, valEnv_d.KS_Path())
+            #tl.p_RelRef(validation, release, reference, shortRelease, shortReference, releaseExtent, referenceExtent, choiceT, web_repo, validation[7], relrefVT, valEnv_d.KS_Path())
 
             if ( referenceExtent != '' ):
                 webFolder = choiceT + '_' + reference + "_" + referenceExtent
@@ -213,7 +213,7 @@ class GevSeq():
                 for item in referencesList_1:
                     if re.search(shortReference, item):
                         list_ref.append(item)
-                tl.p_listRelRef(list_rel, list_ref, release, reference)
+                #tl.p_listRelRef(list_rel, list_ref, release, reference)
 
                 list_rel2 = [] # get the list of the files for all the datasets for release
                 nb_rel2 = [] # get the number of files per dataset
@@ -269,6 +269,8 @@ class GevSeq():
                     relFile = [str(r) for r in relFile] # elimine le u'...'
                     refFile = [str(r) for r in refFile] # elimine le u'...'
                     #tl.p_listRelRefGT(relFile, refFile, release, reference)
+                    print(f"nb files for rel : {len(relFile)}")
+                    print(f"nb files for ref : {len(refFile)}")
 
                 # Load files
                 os.chdir(valEnv_d.workDir() + '/DATA/')
@@ -316,7 +318,7 @@ class GevSeq():
                 DB_flag = validation[7][i]
                 if (KS_reference_release == ''):
                     DB_flag = False # empty KS reference release always implies False
-                tl.p_listRelRef(relFile, refFile, release, reference)
+                #tl.p_listRelRef(relFile, refFile, release, reference)
 
                 dataSetFolder = str(relrefVT[0] + '-' + relrefVT[1] + '_' + dts)
                 if (relrefVT[2] != ''):
@@ -485,7 +487,7 @@ class GevSeq():
                 '''def process_histo(i_histos):
                     print(i_histos)
 
-                with Pool() as pool:
+                with Pool(processes=4) as pool:
                     args = [i for i in range(0, len(titlesList))]
                     pool.map(process_histo, args)'''
 
@@ -494,10 +496,9 @@ class GevSeq():
                         if ( elem != "endLine" ):
                             print(elem)
 
-                with Pool() as pool:
+                with Pool(processes=4) as pool:
                     args = [histoArray_0[titlesList[i]] for i in range(0, len(titlesList))]
                     pool.map(process_histo, args)'''
-
 
                 if DB_flag:
                     DB.generateExplanation()

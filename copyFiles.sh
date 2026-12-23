@@ -21,9 +21,9 @@ NC='\033[0m' # No Color
 a=`ls config.*.py`
 for name in ${a[@]}
 do
-  #echo $name
+  echo $name
   target='/afs/cern.ch/work/a/archiron/private/CONFIG/'$name
-  #echo $target
+  echo $target
   if [ ! -f $target ]; then
     echo -e "cp ${BLUE}$name${NC} $target"
     cp $name $target
@@ -48,3 +48,9 @@ do
     #cp $name $target
   fi
 done
+
+du -sh /afs/cern.ch/work/a/archiron/private/CONFIG/
+du -sh CONFIG_FILES/
+du -sh /afs/cern.ch/work/a/archiron/private/TEST_GITCLONE/quickValidationsNG/DATA/
+du -sh DATA/
+

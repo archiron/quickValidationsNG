@@ -206,7 +206,7 @@ class GevSeq():
                 for item in referencesList_1:
                     if re.search(shortReference, item):
                         list_ref.append(item)
-                tl.p_listRelRef(list_rel, list_ref, release, reference)
+                #tl.p_listRelRef(list_rel, list_ref, release, reference)
 
                 list_rel2 = [] # get the list of the files for all the datasets for release
                 nb_rel2 = [] # get the number of files per dataset
@@ -262,6 +262,8 @@ class GevSeq():
                     relFile = [str(r) for r in relFile] # elimine le u'...'
                     refFile = [str(r) for r in refFile] # elimine le u'...'
                     #tl.p_listRelRefGT(relFile, refFile, release, reference)
+                    print(f"nb files for rel : {len(relFile)}")
+                    print(f"nb files for ref : {len(refFile)}")
 
                 # Load files
                 os.chdir(valEnv_d.workDir() + '/DATA/')
@@ -309,7 +311,7 @@ class GevSeq():
                 DB_flag = validation[7][i]
                 if (KS_reference_release == ''):
                     DB_flag = False # empty KS reference release always implies False
-                tl.p_listRelRef(relFile, refFile, release, reference)
+                #tl.p_listRelRef(relFile, refFile, release, reference)
 
                 dataSetFolder = str(relrefVT[0] + '-' + relrefVT[1] + '_' + dts)
                 if (relrefVT[2] != ''):

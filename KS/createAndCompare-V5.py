@@ -46,9 +46,7 @@ print("NUMPY      version : {}".format(np.__version__))
 print('MATPLOTLIB version : {}'.format(matplotlib.__version__))
 print("ROOT      version : {}".format(root_version))
 
-# import matplotlib.dates as md
 matplotlib.use('agg')
-#from matplotlib import pyplot as plt
 
 print("\ncreateAndCompare V5")
 
@@ -101,14 +99,13 @@ listGeV = []
 for elem in mods:
     if re.search('GeV_', elem):
         listGeV.append(elem)
-#print(listGeV)
 
 tic = time.time()
 for valGeV in listGeV: # loop over GUI configurations
     validation = getattr(cf2, valGeV)
     release = validation[0][0]
     reference = validation[0][1]
-    shortRelease = release[6:] # CMSSW_ removed
+    shortRelease = release[6:] # CMSSW_ removeN_histosd
     shortReference = reference[6:] # CMSSW_ removed
     releaseExtent = validation[1][0]
     referenceExtent = validation[1][1]
@@ -116,7 +113,7 @@ for valGeV in listGeV: # loop over GUI configurations
     relrefVT = validation[4] # RECO, RECO
 
     # get config files
-    print('{:s}'.format(valGeV))
+    print("\n===== {:s} =====\n".format(valGeV))
     (it1, it2, tp_1, tp_2) = tl.testForDataSetsFile2(pathChiLib + '/HistosConfigFiles/', relrefVT)
     tl.p_valPaths(it1, it2, tp_1, tp_2, os.getcwd(), pathChiLib)
     print('it1 : {:s}'.format(it1))
@@ -127,7 +124,6 @@ for valGeV in listGeV: # loop over GUI configurations
         tp_1 = tp_2
     
     # print variables
-    #tl.p_RelRef(validation, release, reference, shortRelease, shortReference, releaseExtent, referenceExtent, choiceT, web_repo, validation[7], relrefVT, valEnv_d.KS_Path())
     if ((relrefVT[0] == 'RECO') and (relrefVT[1] == 'RECO')):
         choice = 'RECO'
     elif ((relrefVT[0] == 'RECO') and (relrefVT[1] == 'miniAOD')):
@@ -136,7 +132,6 @@ for valGeV in listGeV: # loop over GUI configurations
         choice = 'PU'
     print('choice = {:s}'.format(choice))
 
-    #if ((relrefVT[0] == 'RECO') and (relrefVT[1] == 'RECO')):
     if ( referenceExtent != '' ):
         webFolder = choiceT + '_' + reference + "_" + referenceExtent
     else:
@@ -155,7 +150,6 @@ for valGeV in listGeV: # loop over GUI configurations
     N = len(datasets)
     print('For %s there is %d datasets : %s' % (valGeV, N, datasets))
     globalTag = validation[5]
-    #print(globalTag)
 
     # get the branches for ElectronMcSignalHistos.txt
     branches = []
@@ -168,7 +162,6 @@ for valGeV in listGeV: # loop over GUI configurations
     #N_histos = 21
     print('N_histos : %d' % N_histos)
 
-    #dts = 'ZEE_14'
     for dts in datasets:
         print('\n{:s}[{:s}]'.format(valGeV, dts))
         
@@ -184,7 +177,6 @@ for valGeV in listGeV: # loop over GUI configurations
         print('leNom calculé : {:s}'.format(leNom))
     
         rootSources = locals()[leNom]
-        #print(rootSources)
 
         rels = []
         tmp_branches = []
@@ -230,7 +222,6 @@ for valGeV in listGeV: # loop over GUI configurations
                 rootFilesList2.append(elem)
             else:
                 print("{:s} n'existe pas".format(name))
-        #print(rootFilesList2)
 
         print('for branch enumeration, we use the files :')
         tmp_histos = []
@@ -250,7 +241,6 @@ for valGeV in listGeV: # loop over GUI configurations
                     '''d = gr.getHistoConfEntry(histo_rel)'''
                     '''s_tmp = gr.fill_Snew3(d, histo_rel)'''
                     s_tmp = histo_rel.values()
-                    #print('[{:03d}] : {:s} & {:d} for size'.format(i, branches[i], len(s_tmp)))
 
                     if (s_tmp.min() < 0.):
                         print('pbm whith histo %s, min < 0' % branches[i])
@@ -268,8 +258,6 @@ for valGeV in listGeV: # loop over GUI configurations
             f_root.Close()
 
         hist_dict = {(d['item'], d['hist']): d['values'] for d in tmp_histos}
-        #print('nb_ttl_histos : ', nb_ttl_histos2)
-        #newBranches2 = optimizeBranches2(tmp_branches2)
         newBr2 = [val for sous_liste in tmp_branches2 for val in sous_liste]
         compteur = Counter(newBr2)
         d_occurrences = dict(compteur)
@@ -277,7 +265,6 @@ for valGeV in listGeV: # loop over GUI configurations
         c_max = max(d_occurrences.values())
         print('[min, max] : [{:d}, {:d}]'.format(c_min, c_max))
         newBranches2 = [cle for cle, nb in d_occurrences.items() if nb == c_max]
-        #print(newBranches2)
 
         if (len(branches) != len(newBranches2)):
             print('len std branches : {:d}'.format(len(branches)))
@@ -310,15 +297,20 @@ for valGeV in listGeV: # loop over GUI configurations
                     print('pbm whith histo %s, sum = 0' % branches[i])
                     continue
                 diffMax0 = DB.diffMAXKS3c(s_KSref, s_new)
+                #print("s_KSref[{:03d}] - s_new[{:03d}]".format(len(s_KSref), len(s_new)))
 
                 diffValues.append(diffMax0)
                 diffValues2.append(diffMax0 if tmpSource1[i_2] == 1 else np.nan)
 
+            #print( "[{:03d}] : tmpSource1[{:03d}] - diffValues[{:03d}] - sortedRels2[{:03d}]".format( i, len(tmpSource1), len(diffValues), len(sortedRels2) ) )
             lab = [str(elem[1]) for elem in sortedRels2]
-            diffValues2 = np.where(tmpSource1, diffValues, np.nan)
-            pictureName = webFolder + dataSetFolder + '/pngs/maxDiff_comparison_' + branches[i] + '_3.png' # 
-            title = 'KS cum diff values vs releases. ' + branches[i]
-            createCompLossesPicture4(lab,diffValues,diffValues2, pictureName, title, 'Releases', 'max diff')
+            if (len(tmpSource1) == len(diffValues)):
+                diffValues2 = np.where(tmpSource1, diffValues, np.nan)
+                pictureName = webFolder + dataSetFolder + '/pngs/maxDiff_comparison_' + branches[i] + '_3.png' # 
+                title = 'KS cum diff values vs releases. ' + branches[i]
+                createCompLossesPicture4(lab,diffValues,diffValues2, pictureName, title, 'Releases', 'max diff')
+            #else:
+            #    continue
 
             return diffValues
 
@@ -326,6 +318,7 @@ for valGeV in listGeV: # loop over GUI configurations
             args = [ (i, branches[i], []) for i in range(N_histos)]
             toto = pool.map(process_histo, args)
         
+        print("\nsuite\n")
         r_rels2 = [str(elem[1]) for elem in sortedRels2]
         diffTab2 = pd.DataFrame(toto, columns=r_rels2)
         globos = diffTab2.mean(axis=0, numeric_only=True)
@@ -337,9 +330,7 @@ for valGeV in listGeV: # loop over GUI configurations
 
         tmpSource1 = np.array(tmpSource1, dtype=bool)
         val2 = np.where(tmpSource1, val1, np.nan)
-        #print(val2)
         pictureName = webFolder + dataSetFolder + '/pngs/maxDiff_comparison_values_3.png' # 
-        #print(pictureName)
         title = r"$\bf{total}$" + ' : KS cum diff values vs releases.'
         createCompLossesPicture4(lab, val1, val2, pictureName, title, 'Releases', 'max diff')
 
