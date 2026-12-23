@@ -13,6 +13,7 @@
 
 import os
 import sys
+import re
 import shutil
 import time
 import importlib.machinery
@@ -23,7 +24,6 @@ sys.path.append('../ChiLib_CMS_Validation')
 from graphicFunctions import Graphic
 from functions import *
 from networkFunctions import networkFunctions
-from DecisionBox import DecisionBox
 from valEnv_default import env_default
 from config import * # WARNING, must be the local version and not the remote one !!!
 
@@ -61,14 +61,12 @@ class GevSeq():
 
         Validation_reference = cf2.Validation_reference
         web_repo = cf2.web_repo
-        KS_reference_release = cf2.KS_reference_release
         picture_ext = cf2.picture_ext
         tl.p_cf2(cf2)
         tl.checkPictureExt(picture_ext)
 
         sys.path.append(os.getcwd()) # path where you work
         valEnv_d = env_default()
-        DB = DecisionBox()
         net = networkFunctions()
 
         tl.createWorkingDir(valEnv_d.workDir() + '/DATA/')
@@ -78,10 +76,6 @@ class GevSeq():
         for elem in mods:
             if re.search('GeV_', elem):
                 listGeV.append(elem)
-
-        self.KS_reference_release = KS_reference_release
-        if (KS_reference_release != ''):
-            print('Kolmogorov-Smirnov reference release to be used if needed : %s' % KS_reference_release)
 
         '''def process_histo(i_histos):
             print(i_histos)
@@ -104,15 +98,6 @@ class GevSeq():
             choiceT = validation[3]
 
             relrefVT = validation[4]
-            if (web_repo[1] == 'dev'):
-                tmp = valEnv_d.KS_Path()[2] + 'Dev/'
-            elif(web_repo[1] == 'test'):
-                tmp = valEnv_d.KS_Path()[2] + 'Test/'
-            else:
-                tmp = valEnv_d.KS_Path()[2] + 'Releases/'
-            self.webURL = tmp
-
-            #tl.p_RelRef(validation, release, reference, shortRelease, shortReference, releaseExtent, referenceExtent, choiceT, web_repo, validation[7], relrefVT, valEnv_d.KS_Path())
 
             if ( referenceExtent != '' ):
                 webFolder = choiceT + '_' + reference + "_" + referenceExtent
@@ -205,6 +190,8 @@ class GevSeq():
                     referencesList_1 = releasesList_1
                     item_1 = item_0
 
+                #print(f"nb files for releasesList_1 : {len(releasesList_1)}")
+                #print(f"nb files for referencesList_1 : {len(referencesList_1)}") # => OK
                 list_rel = []
                 for item in releasesList_1:
                     if re.search(shortRelease, item):
@@ -213,26 +200,26 @@ class GevSeq():
                 for item in referencesList_1:
                     if re.search(shortReference, item):
                         list_ref.append(item)
+                #print(f"nb files for list_rel : {len(list_rel)}")
+                #print(f"nb files for list_ref : {len(list_ref)}") # => OK
                 #tl.p_listRelRef(list_rel, list_ref, release, reference)
 
                 list_rel2 = [] # get the list of the files for all the datasets for release
-                nb_rel2 = [] # get the number of files per dataset
                 for item1 in datasets:
                     i = 0
                     for item2 in list_rel:
                         if re.search(item1, item2):
                             list_rel2.append(item2)
                             i += 1
-                    nb_rel2.append(i)
                 list_ref2 = [] # get the list of the files for all the datasets for reference
-                nb_ref2 = [] # get the number of files per dataset
                 for item1 in datasets:
                     i = 0
                     for item2 in list_ref:
                         if re.search(item1, item2):
                             list_ref2.append(item2)
                             i += 1
-                    nb_ref2.append(i)
+                #print(f"nb files for list_rel2 : {len(list_rel2)}")
+                #print(f"nb files for list_ref2 : {len(list_ref2)}") # => OK
 
                 if ( nb_coherFiles > 0 ):
                     print('working with files for %s' % val)
@@ -254,6 +241,8 @@ class GevSeq():
                     # first extract rel/ref GT
                     relGT = globalTag[0::2]
                     refGT = globalTag[1::2]
+                    print(relGT)
+                    print(refGT)
                     rel3 = []
                     ref3 = []
                     for item1 in list_rel2:
@@ -264,6 +253,7 @@ class GevSeq():
                         for item2 in refGT:
                             if re.search(item2, item1):
                                 ref3.append(item1)
+
                     relFile = list(set(rel3)) # rel3, elimine les doublons
                     refFile = list(set(ref3)) # ref3, elimine les doublons
                     relFile = [str(r) for r in relFile] # elimine le u'...'
@@ -271,6 +261,10 @@ class GevSeq():
                     #tl.p_listRelRefGT(relFile, refFile, release, reference)
                     print(f"nb files for rel : {len(relFile)}")
                     print(f"nb files for ref : {len(refFile)}")
+
+                    if (len(relFile) == 0) or (len(refFile) == 0):
+                        print('WARNING : no file found for %s (rel : %d, ref : %d) : skipped' % (val, len(relFile), len(refFile)))
+                        continue
 
                 # Load files
                 os.chdir(valEnv_d.workDir() + '/DATA/')
@@ -280,14 +274,16 @@ class GevSeq():
                 os.chdir(valEnv_d.workDir())
 
             else: # no files & no GT
-                print('no GT nor files for %s' % val)
-                exit()
+                '''print('no GT nor files for %s' % val)
+                exit()'''
+                print('no GT nor files for %s : skipped' % val)
+                continue
 
             print('')
             os.chdir(webFolder) # going into finalFolder
 
-            print(relFile)
-            print(refFile)
+            print("relfile", relFile)
+            print("reffile", refFile)
             globos = [] # summary of datasets relFile & refFile
             for elem1 in datasets:
                 toto = []
@@ -300,6 +296,9 @@ class GevSeq():
                         toto.append(elem2)
                 globos.append(toto)
             print(globos)
+            if any(len(elem1) != 3 for elem1 in globos):
+                print('WARNING : incomplete file matching for %s : skipped' % val)
+                continue
 
             relFile = []
             refFile = []
@@ -314,10 +313,6 @@ class GevSeq():
             for i, elt in enumerate(datasets):
                 dts = elt
                 print('===== dataset : %s' % dts)
-                print('Decision Box Flag : %s' % validation[7][i])
-                DB_flag = validation[7][i]
-                if (KS_reference_release == ''):
-                    DB_flag = False # empty KS reference release always implies False
                 #tl.p_listRelRef(relFile, refFile, release, reference)
 
                 dataSetFolder = str(relrefVT[0] + '-' + relrefVT[1] + '_' + dts)
@@ -338,38 +333,41 @@ class GevSeq():
 
                 f = open(CMP_CONFIG, 'r')
                 input_rel_file = valEnv_d.workDir() + '/DATA/' + str(relFile[i])
+                input_ref_file = valEnv_d.workDir() + '/DATA/' + str(refFile[i])
+                #print(input_rel_file)
+                #print(input_ref_file)
 
-                if not os.path.isfile(input_rel_file): # the rel root file does not exist
+                if not os.path.isfile(input_rel_file) or not os.path.isfile(input_ref_file): # the rel root file does not exist
+                    print('WARNING : missing file(s) for dataset %s :' % dts)
+                    if not os.path.isfile(input_rel_file):
+                            print('  target : %s does not exist' % input_rel_file)
+                    if not os.path.isfile(input_ref_file):
+                        print('  reference : %s does not exist' % input_ref_file)
+                    print('dataset %s skipped' % dts)
+                    f.close()
+                    os.chdir('../') # back to the final folder
+                    continue
+
+                '''if not os.path.isfile(input_rel_file): # the rel root file does not exist
                     print('%s does not exist' % input_rel_file)
                     exit()
                 else:
-                    print(input_rel_file)
+                    print(input_rel_file)'''
 
-                f_rel = ROOT.TFile(input_rel_file)
-                h1 = gr.getHisto(f_rel, tp_1)
-
-                input_ref_file = valEnv_d.workDir() + '/DATA/' + str(refFile[i])
-
-                if not os.path.isfile(input_ref_file): # the ref root file does not exist
+                '''if not os.path.isfile(input_ref_file): # the ref root file does not exist
                     print('%s does not exist' % input_ref_file)
                     exit()
                 else:
-                    print(input_ref_file)
+                    print(input_ref_file)'''
+                
+                f_rel = ROOT.TFile(input_rel_file)
+                h1 = gr.getHisto(f_rel, tp_1)
 
                 f_ref = ROOT.TFile(input_ref_file)
                 h2 = gr.getHisto(f_ref, tp_2)
                 print("CMP_CONFIG = %s\n" % CMP_CONFIG)
                 tl.p_inputRelRefFiles(input_rel_file, input_ref_file)
 
-                if DB_flag:
-                    tl.createDBoxDatasetFolder() # create DBox folder
-                    print('DB_flag = True')
-                    f_KS_file = valEnv_d.workDir() + '/DATA/' + str(KS_reference_ROOT_File)
-                    f_KS = ROOT.TFile(f_KS_file)
-                    h3 = gr.getHisto(f_KS, tp_1)
-                else:
-                    tl.deleteDBoxDatasetFolder()  # delete DBox folder
-                
                 datas = []
                 datas.append(CMP_TITLE) # LINE 7
                 datas.append(relrefVT[0])
@@ -418,90 +416,19 @@ class GevSeq():
                 f.close()
 
                 # ecriture des histos
-                for i in range(0, len(titlesList)):
-                    for elem in histoArray_0[titlesList[i]]:
+                for i_title in range(0, len(titlesList)):
+                    for elem in histoArray_0[titlesList[i_title]]:
                         if ( elem != "endLine" ):
                             short_histo_name, short_histo_names, histo_positions = tl.shortHistoName(elem)
-                            gif_name = "gifs/" + short_histo_names[0] + ".gif"
                             picture_name = picture_ext + "/" + short_histo_names[0] + '.' + picture_ext[0:-1]
-                            png_name = "pngs/" + short_histo_names[0] + ".png" # for DB yellow curves
-                            png_cumul_name = "pngs/" + short_histo_names[0] + "_cum.png" # for DB yellow curves
                             #print('\npicture name : {:s}'.format(picture_name))
                             print('{:s} : [{:s}, {:s}] - {:s}/{:s}'.format(val, relrefVT[0], relrefVT[1], dts, short_histo_name))
-
-                            # creating shortHistoName file in DBox folder
-                            if DB_flag:
-                                fHisto = open('DBox/' + short_histo_name + '.txt', 'w') # web page
-                                fHisto.write('<table border="1" bordercolor=green cellpadding="2" style="margin-left:auto;margin-right:auto">' + '\n')
 
                             histo_1 = h1.Get(short_histo_names[0]) #
                             histo_2 = h2.Get(short_histo_names[0]) #
 
-                            ycFlag = False
-                            if DB_flag:
-                                try:
-                                    histo_3 = h3.Get(short_histo_names[0]) # KS reference
-                                    KS_Path1 = valEnv_d.KS_Path()[1] + KS_reference_release
-                                    KS_Path0 = valEnv_d.KS_Path()[0] + KS_reference_release
-                                    KS_values_1 = DB.decisionBox1(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                    KS_values_2 = DB.decisionBox2(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                    KS_values_3 = DB.decisionBox3(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                    #DB.decB(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease)
-                                    
-                                    if (len(KS_values_1) > 5):
-                                        yellowCurves = [ KS_values_1[5] ]
-                                        yellowCurvesCum = [ KS_values_1[6] ]
-                                        ycFlag = True
-                                except:
-                                    print('no histo in {:s} for {:s}'.format(self.KS_reference_release, short_histo_names[0]))
-                                    ycFlag = False
-
-                            #print('ycFlag : %s : %s' % (short_histo_names[0], ycFlag))
                             gr.initRootStyle()
                             gr.PictureChoice(histo_1, histo_2, histo_positions[1], histo_positions[2], picture_name, 0)
-                            if ycFlag:
-                                tl.createPngDatasetFolder()
-                                gr.PictureChoice_DB(histo_1, histo_3, histo_positions[1], histo_positions[2], png_name, 0, yellowCurves)
-                                gr.PictureChoice_DB3(histo_1, histo_3, histo_positions[1], histo_positions[2], png_cumul_name, 0, yellowCurvesCum)
-
-                                percentage = 0.05
-                                if ( KS_values_3[1] >= percentage ):
-                                    DB_picture = valEnv_d.imageOK()
-                                else:
-                                    DB_picture = valEnv_d.imageKO()
-                            if (  histo_positions[3] == "0" ):
-                                # insert here the decision box
-                                if DB_flag and ycFlag:
-                                    KS_V = [KS_values_1, KS_values_2, KS_values_3]
-                                    Names = [short_histo_name, gif_name, short_histo_names[0], png_name, png_cumul_name]
-                                    DB.DBwebPage(fHisto, Names, KS_V, DB_picture, self.webURL, self.shortWebFolder, dataSetFolder, KS_Path0, KS_Path1, ycFlag, shortRelease, shortReference)
-                            else: # line_sp[3]=="1"
-                                if DB_flag and ycFlag:
-                                    KS_V = [KS_values_1, KS_values_2, KS_values_3]
-                                    Names = [short_histo_name, gif_name, short_histo_names[0], png_name, png_cumul_name]
-                                    DB.DBwebPage(fHisto, Names, KS_V, DB_picture, self.webURL, self.shortWebFolder, dataSetFolder, KS_Path0, KS_Path1, ycFlag, shortRelease, shortReference)
-
-                            if DB_flag:
-                                fHisto.close()
-                
-                '''def process_histo(i_histos):
-                    print(i_histos)
-
-                with Pool(processes=4) as pool:
-                    args = [i for i in range(0, len(titlesList))]
-                    pool.map(process_histo, args)'''
-
-                '''def process_histo(t_histos):
-                    for elem in t_histos:
-                        if ( elem != "endLine" ):
-                            print(elem)
-
-                with Pool(processes=4) as pool:
-                    args = [histoArray_0[titlesList[i]] for i in range(0, len(titlesList))]
-                    pool.map(process_histo, args)'''
-
-                if DB_flag:
-                    DB.generateExplanation()
 
                 os.chdir('../') # back to the final folder.
 

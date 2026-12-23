@@ -193,23 +193,19 @@ if __name__=="__main__":
             #tl.p_listRelRef(list_rel, list_ref, release, reference)
 
             list_rel2 = [] # get the list of the files for all the datasets for release
-            nb_rel2 = [] # get the number of files per dataset
             for item1 in datasets:
                 i = 0
                 for item2 in list_rel:
                     if re.search(item1, item2):
                         list_rel2.append(item2)
                         i += 1
-                nb_rel2.append(i)
             list_ref2 = [] # get the list of the files for all the datasets for reference
-            nb_ref2 = [] # get the number of files per dataset
             for item1 in datasets:
                 i = 0
                 for item2 in list_ref:
                     if re.search(item1, item2):
                         list_ref2.append(item2)
                         i += 1
-                nb_ref2.append(i)
 
             if ( nb_coherFiles > 0 ):
                 print('working with files for %s' % val)
@@ -246,6 +242,10 @@ if __name__=="__main__":
                 relFile = [str(r) for r in relFile] # elimine le u'...'
                 refFile = [str(r) for r in refFile] # elimine le u'...'
                 #tl.p_listRelRefGT(relFile, refFile, release, reference)
+                if (len(relFile) == 0) or (len(refFile) == 0):
+                    print('WARNING : no file found for %s (rel : %d, ref : %d) : skipped' % (val, len(relFile), len(refFile)))
+                    continue
+
 
             # Load files
             os.chdir(valEnv_d.workDir() + '/DATA/')
@@ -255,8 +255,10 @@ if __name__=="__main__":
             os.chdir(valEnv_d.workDir())
 
         else: # no files & no GT
-            print('no GT nor files for %s' % val)
-            exit()
+            '''print('no GT nor files for %s' % val)
+            exit()'''
+            print('no GT nor files for %s : skipped' % val)
+            continue
 
         print('')
         os.chdir(webFolder) # going into finalFolder
@@ -275,6 +277,9 @@ if __name__=="__main__":
                     toto.append(elem2)
             globos.append(toto)
         print(globos)
+        if any(len(elem1) != 3 for elem1 in globos):
+                print('WARNING : incomplete file matching for %s : skipped' % val)
+                continue
 
         relFile = []
         refFile = []
@@ -308,26 +313,24 @@ if __name__=="__main__":
 
             f = open(CMP_CONFIG, 'r')
             input_rel_file = valEnv_d.workDir() + '/DATA/' + str(relFile[i])
-
-            if not os.path.isfile(input_rel_file): # the rel root file does not exist
-                print('%s does not exist' % input_rel_file)
-                exit()
-            else:
-                print(input_rel_file)
-
-            f_rel = ROOT.TFile(input_rel_file)
-            h1 = gr.getHisto(f_rel, tp_1)
-
             input_ref_file = valEnv_d.workDir() + '/DATA/' + str(refFile[i])
 
-            if not os.path.isfile(input_ref_file): # the ref root file does not exist
-                print('%s does not exist' % input_ref_file)
-                exit()
-            else:
-                print(input_ref_file)
+            if not os.path.isfile(input_rel_file) or not os.path.isfile(input_ref_file): # the rel root file does not exist
+                print('WARNING : missing file(s) for dataset %s :' % dts)
+                if not os.path.isfile(input_rel_file):
+                        print('  target : %s does not exist' % input_rel_file)
+                if not os.path.isfile(input_ref_file):
+                    print('  reference : %s does not exist' % input_ref_file)
+                print('dataset %s skipped' % dts)
+                f.close()
+                os.chdir('../') # back to the final folder
+                continue
+
+            #f_rel = ROOT.TFile(input_rel_file)
+            #h1 = gr.getHisto(f_rel, tp_1)
 
             f_ref = ROOT.TFile(input_ref_file)
-            h2 = gr.getHisto(f_ref, tp_2)
+            #h2 = gr.getHisto(f_ref, tp_2)
             print("CMP_CONFIG = %s\n" % CMP_CONFIG)
             tl.p_inputRelRefFiles(input_rel_file, input_ref_file)
 
@@ -379,7 +382,6 @@ if __name__=="__main__":
             f.close()
 
             # ecriture des histos
-            
             def process_histo(tt_histos):
                 t_histos, input_rel_file, tp_1, input_ref_file, tp_2 = tt_histos
                 f_rel = ROOT.TFile(input_rel_file)
@@ -390,10 +392,7 @@ if __name__=="__main__":
                 for elem in t_histos:
                     if ( elem != "endLine" ):
                         short_histo_name, short_histo_names, histo_positions = tl.shortHistoName(elem)
-                        gif_name = "gifs/" + short_histo_names[0] + ".gif"
                         picture_name = picture_ext + "/" + short_histo_names[0] + '.' + picture_ext[0:-1]
-                        png_name = "pngs/" + short_histo_names[0] + ".png" # for DB yellow curves
-                        png_cumul_name = "pngs/" + short_histo_names[0] + "_cum.png" # for DB yellow curves
                         print('== {:s} : [{:s}, {:s}] - {:s}/{:s}'.format(val, relrefVT[0], relrefVT[1], dts, short_histo_name))
 
                         histo_1 = h_1.Get(short_histo_names[0]) #
