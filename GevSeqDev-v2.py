@@ -24,7 +24,6 @@ sys.path.append('../ChiLib_CMS_Validation')
 from graphicFunctions import Graphic
 from functions import *
 from networkFunctions import networkFunctions
-from DecisionBox import DecisionBox
 from valEnv_default import env_default
 from config import * # WARNING, must be the local version and not the remote one !!!
 
@@ -61,14 +60,12 @@ if __name__=="__main__":
 
     Validation_reference = cf2.Validation_reference
     web_repo = cf2.web_repo
-    KS_reference_release = cf2.KS_reference_release
     picture_ext = cf2.picture_ext
     tl.p_cf2(cf2)
     tl.checkPictureExt(picture_ext)
 
     sys.path.append(os.getcwd()) # path where you work
     valEnv_d = env_default()
-    DB = DecisionBox()
     net = networkFunctions()
 
     tl.createWorkingDir(valEnv_d.workDir() + '/DATA/')
@@ -78,9 +75,6 @@ if __name__=="__main__":
     for elem in mods:
         if re.search('GeV_', elem):
             listGeV.append(elem)
-
-    if (KS_reference_release != ''):
-        print('Kolmogorov-Smirnov reference release to be used if needed : %s' % KS_reference_release)
 
     # get time for begin
     start = time.time()           # let's see how long this takes
@@ -96,15 +90,6 @@ if __name__=="__main__":
         choiceT = validation[3]
 
         relrefVT = validation[4]
-        if (web_repo[1] == 'dev'):
-            tmp = valEnv_d.KS_Path()[2] + 'Dev/'
-        elif(web_repo[1] == 'test'):
-            tmp = valEnv_d.KS_Path()[2] + 'Test/'
-        else:
-            tmp = valEnv_d.KS_Path()[2] + 'Releases/'
-        webURL = tmp
-
-        tl.p_RelRef(validation, release, reference, shortRelease, shortReference, releaseExtent, referenceExtent, choiceT, web_repo, validation[7], relrefVT, valEnv_d.KS_Path())
 
         if ( referenceExtent != '' ):
             webFolder = choiceT + '_' + reference + "_" + referenceExtent
@@ -304,11 +289,6 @@ if __name__=="__main__":
         for i, elt in enumerate(datasets):
             dts = elt
             print('===== dataset : %s' % dts)
-            print('Decision Box Flag : %s' % validation[7][i])
-            DB_flag = validation[7][i]
-            if (KS_reference_release == ''):
-                DB_flag = False # empty KS reference release always implies False
-            #tl.p_listRelRef(relFile, refFile, release, reference)
 
             dataSetFolder = str(relrefVT[0] + '-' + relrefVT[1] + '_' + dts)
             if (relrefVT[2] != ''):
@@ -351,15 +331,6 @@ if __name__=="__main__":
             print("CMP_CONFIG = %s\n" % CMP_CONFIG)
             tl.p_inputRelRefFiles(input_rel_file, input_ref_file)
 
-            if DB_flag:
-                tl.createDBoxDatasetFolder() # create DBox folder
-                print('DB_flag = True')
-                f_KS_file = valEnv_d.workDir() + '/DATA/' + str(KS_reference_ROOT_File)
-                f_KS = ROOT.TFile(f_KS_file)
-                h3 = gr.getHisto(f_KS, tp_1)
-            else:
-                tl.deleteDBoxDatasetFolder()  # delete DBox folder
-            
             datas = []
             datas.append(CMP_TITLE) # LINE 7
             datas.append(relrefVT[0])
@@ -408,71 +379,6 @@ if __name__=="__main__":
             f.close()
 
             # ecriture des histos
-            '''for i in range(0, len(titlesList)):
-                for elem in histoArray_0[titlesList[i]]:
-                    if ( elem != "endLine" ):
-                        short_histo_name, short_histo_names, histo_positions = tl.shortHistoName(elem)
-                        gif_name = "gifs/" + short_histo_names[0] + ".gif"
-                        picture_name = picture_ext + "/" + short_histo_names[0] + '.' + picture_ext[0:-1]
-                        png_name = "pngs/" + short_histo_names[0] + ".png" # for DB yellow curves
-                        png_cumul_name = "pngs/" + short_histo_names[0] + "_cum.png" # for DB yellow curves
-                        #print('\npicture name : {:s}'.format(picture_name))
-                        print('{:s} : [{:s}, {:s}] - {:s}/{:s}'.format(val, relrefVT[0], relrefVT[1], dts, short_histo_name))
-
-                        # creating shortHistoName file in DBox folder
-                        if DB_flag:
-                            fHisto = open('DBox/' + short_histo_name + '.txt', 'w') # web page
-                            fHisto.write('<table border="1" bordercolor=green cellpadding="2" style="margin-left:auto;margin-right:auto">' + '\n')
-
-                        histo_1 = h1.Get(short_histo_names[0]) #
-                        histo_2 = h2.Get(short_histo_names[0]) #
-
-                        ycFlag = False
-                        if DB_flag:
-                            try:
-                                histo_3 = h3.Get(short_histo_names[0]) # KS reference
-                                KS_Path1 = valEnv_d.KS_Path()[1] + KS_reference_release
-                                KS_Path0 = valEnv_d.KS_Path()[0] + KS_reference_release
-                                KS_values_1 = DB.decisionBox1(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                KS_values_2 = DB.decisionBox2(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                KS_values_3 = DB.decisionBox3(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                #DB.decB(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease)
-                                
-                                if (len(KS_values_1) > 5):
-                                    yellowCurves = [ KS_values_1[5] ]
-                                    yellowCurvesCum = [ KS_values_1[6] ]
-                                    ycFlag = True
-                            except:
-                                print('no histo in {:s} for {:s}'.format(KS_reference_release, short_histo_names[0]))
-                                ycFlag = False
-
-                        #print('ycFlag : %s : %s' % (short_histo_names[0], ycFlag))
-                        gr.initRootStyle()
-                        gr.PictureChoice(histo_1, histo_2, histo_positions[1], histo_positions[2], picture_name, 0)
-                        if ycFlag:
-                            tl.createPngDatasetFolder()
-                            gr.PictureChoice_DB(histo_1, histo_3, histo_positions[1], histo_positions[2], png_name, 0, yellowCurves)
-                            gr.PictureChoice_DB3(histo_1, histo_3, histo_positions[1], histo_positions[2], png_cumul_name, 0, yellowCurvesCum)
-
-                            percentage = 0.05
-                            if ( KS_values_3[1] >= percentage ):
-                                DB_picture = valEnv_d.imageOK()
-                            else:
-                                DB_picture = valEnv_d.imageKO()
-                        if (  histo_positions[3] == "0" ):
-                            # insert here the decision box
-                            if DB_flag and ycFlag:
-                                KS_V = [KS_values_1, KS_values_2, KS_values_3]
-                                Names = [short_histo_name, gif_name, short_histo_names[0], png_name, png_cumul_name]
-                                DB.DBwebPage(fHisto, Names, KS_V, DB_picture, webURL, shortWebFolder, dataSetFolder, KS_Path0, KS_Path1, ycFlag, shortRelease, shortReference)
-                        else: # line_sp[3]=="1"
-                            if DB_flag and ycFlag:
-                                KS_V = [KS_values_1, KS_values_2, KS_values_3]
-                                Names = [short_histo_name, gif_name, short_histo_names[0], png_name, png_cumul_name]
-                                DB.DBwebPage(fHisto, Names, KS_V, DB_picture, webURL, shortWebFolder, dataSetFolder, KS_Path0, KS_Path1, ycFlag, shortRelease, shortReference)
-
-                        if DB_flag:
-                            fHisto.close()'''
             
             def process_histo(tt_histos):
                 t_histos, input_rel_file, tp_1, input_ref_file, tp_2 = tt_histos
@@ -483,7 +389,6 @@ if __name__=="__main__":
                 h_2 = gr.getHisto(f_ref, tp_2)
                 for elem in t_histos:
                     if ( elem != "endLine" ):
-                        #print(elem)
                         short_histo_name, short_histo_names, histo_positions = tl.shortHistoName(elem)
                         gif_name = "gifs/" + short_histo_names[0] + ".gif"
                         picture_name = picture_ext + "/" + short_histo_names[0] + '.' + picture_ext[0:-1]
@@ -491,68 +396,16 @@ if __name__=="__main__":
                         png_cumul_name = "pngs/" + short_histo_names[0] + "_cum.png" # for DB yellow curves
                         print('== {:s} : [{:s}, {:s}] - {:s}/{:s}'.format(val, relrefVT[0], relrefVT[1], dts, short_histo_name))
 
-                        # creating shortHistoName file in DBox folder
-                        if DB_flag:
-                            fHisto = open('DBox/' + short_histo_name + '.txt', 'w') # web page
-                            fHisto.write('<table border="1" bordercolor=green cellpadding="2" style="margin-left:auto;margin-right:auto">' + '\n')
-
                         histo_1 = h_1.Get(short_histo_names[0]) #
                         histo_2 = h_2.Get(short_histo_names[0]) #
-                        #ycFlag = False
-                        if DB_flag:
-                            try:
-                                histo_3 = h3.Get(short_histo_names[0]) # KS reference
-                                KS_Path1 = valEnv_d.KS_Path()[1] + KS_reference_release
-                                KS_Path0 = valEnv_d.KS_Path()[0] + KS_reference_release
-                                KS_values_1 = DB.decisionBox1(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                KS_values_2 = DB.decisionBox2(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                KS_values_3 = DB.decisionBox3(short_histo_names[0], histo_1, histo_3, KS_Path0, shortRelease, shortReference)
-                                
-                                if (len(KS_values_1) > 5):
-                                    yellowCurves = [ KS_values_1[5] ]
-                                    yellowCurvesCum = [ KS_values_1[6] ]
-                                    ycFlag = True
-                            except:
-                                print('no histo in {:s} for {:s}'.format(KS_reference_release, short_histo_names[0]))
-                                ycFlag = False
 
                         gr.initRootStyle()
                         gr.PictureChoice(histo_1, histo_2, histo_positions[1], histo_positions[2], picture_name, 0)
-                        '''if ycFlag:
-                            tl.createPngDatasetFolder()
-                            gr.PictureChoice_DB(histo_1, histo_3, histo_positions[1], histo_positions[2], png_name, 0, yellowCurves)
-                            gr.PictureChoice_DB3(histo_1, histo_3, histo_positions[1], histo_positions[2], png_cumul_name, 0, yellowCurvesCum)
-
-                            percentage = 0.05
-                            if ( KS_values_3[1] >= percentage ):
-                                DB_picture = valEnv_d.imageOK()
-                            else:
-                                DB_picture = valEnv_d.imageKO()
-                        if (  histo_positions[3] == "0" ):
-                            # insert here the decision box
-                            if DB_flag and ycFlag:
-                                KS_V = [KS_values_1, KS_values_2, KS_values_3]
-                                Names = [short_histo_name, gif_name, short_histo_names[0], png_name, png_cumul_name]
-                                DB.DBwebPage(fHisto, Names, KS_V, DB_picture, webURL, shortWebFolder, dataSetFolder, KS_Path0, KS_Path1, ycFlag, shortRelease, shortReference)
-                        else: # line_sp[3]=="1"
-                            if DB_flag and ycFlag:
-                                KS_V = [KS_values_1, KS_values_2, KS_values_3]
-                                Names = [short_histo_name, gif_name, short_histo_names[0], png_name, png_cumul_name]
-                                DB.DBwebPage(fHisto, Names, KS_V, DB_picture, webURL, shortWebFolder, dataSetFolder, KS_Path0, KS_Path1, ycFlag, shortRelease, shortReference)
-
-                        if DB_flag:
-                            fHisto.close()'''
                 return
 
             with Pool(processes=4) as pool:
                 args = [ (histoArray_0[ titlesList[i_pool] ], input_rel_file, tp_1, input_ref_file, tp_2) for i_pool in range(len(titlesList))]
                 pool.map(process_histo, args)
-            '''args = [ (histoArray_0[ titlesList[i_pool] ], input_rel_file, tp_1, input_ref_file, tp_2) for i_pool in range(len(titlesList))]
-            with ProcessPoolExecutor() as executor:
-                    executor.map(process_histo, args)'''
-
-            if DB_flag:
-                DB.generateExplanation()
 
             os.chdir('../') # back to the final folder.
 
