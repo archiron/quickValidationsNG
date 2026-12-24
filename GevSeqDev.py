@@ -27,8 +27,6 @@ from networkFunctions import networkFunctions
 from valEnv_default import env_default
 from config import * # WARNING, must be the local version and not the remote one !!!
 
-#from multiprocessing import Pool
-
 import ROOT
 ROOT.gROOT.SetBatch(True)
 ROOT.gErrorIgnoreLevel = ROOT.kFatal # ROOT.kBreak # 
@@ -76,13 +74,6 @@ class GevSeq():
         for elem in mods:
             if re.search('GeV_', elem):
                 listGeV.append(elem)
-
-        '''def process_histo(i_histos):
-            print(i_histos)
-
-        with Pool() as pool:
-            args = [i for i in range(0, len(listGeV))]
-            pool.map(process_histo, args)'''
 
         # get time for begin
         start = time.time()           # let's see how long this takes
@@ -190,8 +181,6 @@ class GevSeq():
                     referencesList_1 = releasesList_1
                     item_1 = item_0
 
-                #print(f"nb files for releasesList_1 : {len(releasesList_1)}")
-                #print(f"nb files for referencesList_1 : {len(referencesList_1)}") # => OK
                 list_rel = []
                 for item in releasesList_1:
                     if re.search(shortRelease, item):
@@ -200,8 +189,6 @@ class GevSeq():
                 for item in referencesList_1:
                     if re.search(shortReference, item):
                         list_ref.append(item)
-                #print(f"nb files for list_rel : {len(list_rel)}")
-                #print(f"nb files for list_ref : {len(list_ref)}") # => OK
                 #tl.p_listRelRef(list_rel, list_ref, release, reference)
 
                 list_rel2 = [] # get the list of the files for all the datasets for release
@@ -218,8 +205,6 @@ class GevSeq():
                         if re.search(item1, item2):
                             list_ref2.append(item2)
                             i += 1
-                #print(f"nb files for list_rel2 : {len(list_rel2)}")
-                #print(f"nb files for list_ref2 : {len(list_ref2)}") # => OK
 
                 if ( nb_coherFiles > 0 ):
                     print('working with files for %s' % val)
@@ -241,8 +226,6 @@ class GevSeq():
                     # first extract rel/ref GT
                     relGT = globalTag[0::2]
                     refGT = globalTag[1::2]
-                    print(relGT)
-                    print(refGT)
                     rel3 = []
                     ref3 = []
                     for item1 in list_rel2:
@@ -274,16 +257,12 @@ class GevSeq():
                 os.chdir(valEnv_d.workDir())
 
             else: # no files & no GT
-                '''print('no GT nor files for %s' % val)
-                exit()'''
                 print('no GT nor files for %s : skipped' % val)
                 continue
 
             print('')
             os.chdir(webFolder) # going into finalFolder
 
-            print("relfile", relFile)
-            print("reffile", refFile)
             globos = [] # summary of datasets relFile & refFile
             for elem1 in datasets:
                 toto = []
@@ -334,8 +313,6 @@ class GevSeq():
                 f = open(CMP_CONFIG, 'r')
                 input_rel_file = valEnv_d.workDir() + '/DATA/' + str(relFile[i])
                 input_ref_file = valEnv_d.workDir() + '/DATA/' + str(refFile[i])
-                #print(input_rel_file)
-                #print(input_ref_file)
 
                 if not os.path.isfile(input_rel_file) or not os.path.isfile(input_ref_file): # the rel root file does not exist
                     print('WARNING : missing file(s) for dataset %s :' % dts)
@@ -348,18 +325,6 @@ class GevSeq():
                     os.chdir('../') # back to the final folder
                     continue
 
-                '''if not os.path.isfile(input_rel_file): # the rel root file does not exist
-                    print('%s does not exist' % input_rel_file)
-                    exit()
-                else:
-                    print(input_rel_file)'''
-
-                '''if not os.path.isfile(input_ref_file): # the ref root file does not exist
-                    print('%s does not exist' % input_ref_file)
-                    exit()
-                else:
-                    print(input_ref_file)'''
-                
                 f_rel = ROOT.TFile(input_rel_file)
                 h1 = gr.getHisto(f_rel, tp_1)
 
